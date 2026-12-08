@@ -5,9 +5,11 @@
 
 Sistema **Full Stack de gerenciamento para oficinas mecânicas**, desenvolvido para centralizar a operação da oficina em um único sistema.
 
+🌐 **Online:** [app.oficinaprime.store](https://app.oficinaprime.store)
+
 O **Oficina Prime** permite gerenciar clientes, veículos, mecânicos, peças, estoque, ordens de serviço, histórico de atendimentos, indicadores financeiros e produtividade.
 
-O projeto evoluiu de uma aplicação de gerenciamento de Ordens de Serviço para uma solução mais completa de gestão da operação da oficina, contemplando também autenticação, cadastro da oficina, controle de estoque e regras de negócio relacionadas ao ciclo de vida das OS.
+O projeto evoluiu de uma aplicação de gerenciamento de Ordens de Serviço para uma solução mais completa de gestão da operação da oficina, contemplando também autenticação, perfis de acesso, cadastro da oficina, controle de estoque, auditoria e regras de negócio relacionadas ao ciclo de vida das OS.
 
 ---
 
@@ -26,12 +28,15 @@ Além disso, mantém o histórico dos atendimentos, controla peças e estoque e 
 * 👨‍🔧 Mecânicos
 * 🔧 Ordens de Serviço
 * 🔩 Peças e estoque
+* 📦 Histórico de movimentação de estoque
 * 🏢 Dados da oficina
 * 📊 Dashboard
 * 💰 Indicadores financeiros
 * 📈 Indicadores de produtividade
 * 📜 Histórico de atendimentos
-* 🔐 Autenticação
+* 🔐 Autenticação e recuperação de senha
+* 👥 Perfis de acesso (Admin e Mecânico)
+* 🕵️ Log de auditoria
 * ✉️ Verificação de e-mail
 * 📄 Geração de PDF
 * 💬 Integração com WhatsApp
@@ -50,7 +55,10 @@ O sistema possui fluxo de cadastro e autenticação de usuários.
 * Verificação de e-mail por código
 * Login
 * Logout
-* Autenticação baseada em token
+* Recuperação de senha por e-mail ("Esqueci minha senha")
+* Bloqueio temporário após muitas tentativas de login
+* Autenticação em dois fatores por código enviado por e-mail (disponível na API; desativada por padrão, tela de ativação ainda não implementada)
+* Autenticação baseada em token (JWT)
 * Validação de acesso às APIs protegidas
 * Persistência do e-mail cadastrado durante o fluxo de verificação e retorno ao login
 
@@ -67,12 +75,30 @@ Retorno para o Login
    ↓
 E-mail preenchido automaticamente
    ↓
-Login
+Login (+ código por e-mail, se o 2FA estiver ativo)
    ↓
 Acesso ao sistema
 ```
 
-O envio de e-mails é realizado através de integração com serviço externo de e-mail.
+O envio de e-mails é realizado através do **Resend**, a partir do domínio próprio da aplicação.
+
+---
+
+## 👥 Perfis de acesso
+
+O sistema possui dois perfis:
+
+| Perfil       | Acesso                                                                                          |
+|--------------|-------------------------------------------------------------------------------------------------|
+| **Admin**    | Tudo: dados da oficina, financeiro, auditoria, cadastro de peças, gestão de mecânicos e usuários |
+| **Mecânico** | Operação do dia a dia: clientes, veículos e Ordens de Serviço                                    |
+
+### Regras
+
+* O **primeiro usuário** cadastrado no sistema se torna **Admin**
+* Os cadastros feitos pela tela de cadastro entram como **Mecânico**
+* O Admin pode criar usuários para os mecânicos da oficina
+* As permissões são validadas no backend (roles no token JWT), não apenas escondidas na interface
 
 ---
 
@@ -102,7 +128,7 @@ O sistema possui cadastro e gerenciamento dos dados da oficina.
 
 * Cadastro da oficina
 * Consulta dos dados cadastrados
-* Edição dos dados da oficina
+* Edição dos dados da oficina (somente Admin)
 * Persistência das informações no banco de dados
 
 A estrutura foi preparada para permitir futuras integrações relacionadas à emissão de documentos fiscais e outros serviços.
@@ -156,7 +182,8 @@ O sistema permite acompanhar informações e indicadores relacionados aos mecân
 
 ### Funcionalidades
 
-* Cadastro de mecânicos
+* Cadastro de mecânicos (somente Admin)
+* Criação de acesso ao sistema para o mecânico
 * Visualização dos detalhes do mecânico
 * Especialidade
 * Telefone
@@ -189,15 +216,16 @@ O módulo de peças permite controlar os materiais utilizados nas Ordens de Serv
 
 ### Funcionalidades
 
-* Cadastro de peças
+* Cadastro de peças (somente Admin)
 * Consulta de peças
 * Controle de quantidade em estoque
 * Ajuste da quantidade final em estoque
-* Controle de estoque mínimo
+* Controle de estoque mínimo e alerta de estoque baixo
 * Ativação e inativação de peças
 * Associação de peças às Ordens de Serviço
 * Validação de disponibilidade de estoque
 * Controle de reservas de estoque
+* Histórico de movimentações de cada peça
 
 Peças utilizadas em Ordens de Serviço não podem ser excluídas fisicamente. Nesses casos, a peça deve ser inativada.
 
@@ -234,6 +262,19 @@ Disponível:           4
 Nesse cenário, uma nova OS não poderá solicitar mais de 4 unidades daquela peça.
 
 O backend é responsável pela validação definitiva do estoque.
+
+---
+
+## 📜 Histórico de movimentação de estoque
+
+Toda alteração na quantidade de uma peça fica registrada, com quantidade anterior, quantidade posterior, motivo, usuário e data.
+
+Tipos de movimentação:
+
+* Saldo inicial (cadastro da peça)
+* Ajuste manual
+* Saída por Ordem de Serviço (ao concluir a OS)
+* Estorno por reabertura de OS
 
 ---
 
@@ -349,6 +390,8 @@ A tela de detalhes apresenta informações completas da OS.
 * Valor total dos itens
 * Valor total da Ordem de Serviço
 
+O **valor unitário das peças vem do cadastro da peça** (valor de venda) e não pode ser editado na OS. O backend ignora qualquer valor enviado pelo frontend; ao editar uma OS, o preço de um item já existente é mantido.
+
 ### Estoque
 
 A tela também considera a disponibilidade da peça no estoque, respeitando as reservas existentes.
@@ -396,6 +439,8 @@ Dependendo do status, o sistema disponibiliza ações específicas, como:
 * Atualizar itens
 * Consultar disponibilidade de estoque
 
+Ações que alteram o andamento da OS pedem confirmação em uma janela do próprio sistema.
+
 Ordens de Serviço concluídas possuem regras específicas e não podem ser editadas livremente.
 
 ---
@@ -435,7 +480,7 @@ Ao selecionar uma OS, o sistema direciona para sua respectiva tela de detalhes.
 
 # 📈 Indicadores financeiros e produtividade
 
-O sistema possui uma visão dos resultados operacionais da oficina.
+O sistema possui uma visão dos resultados operacionais da oficina (somente Admin).
 
 Entre os indicadores estão:
 
@@ -448,6 +493,20 @@ Entre os indicadores estão:
 * Produtividade por mecânico
 
 As informações são calculadas a partir dos dados operacionais registrados no sistema.
+
+---
+
+# 🕵️ Auditoria
+
+As ações importantes ficam registradas em um log de auditoria, consultado apenas pelo Admin.
+
+Cada registro guarda:
+
+* Usuário que realizou a ação
+* Ação realizada
+* Entidade afetada (OS, peça, mecânico etc.)
+* Descrição
+* Data e hora
 
 ---
 
@@ -524,7 +583,7 @@ Indicadores e OS relacionadas
 ```text
 Peças
    ↓
-Estoque
+Estoque e histórico de movimentações
    ↓
 Ordens de Serviço
 ```
@@ -545,7 +604,9 @@ O projeto possui frontend separado do backend e utiliza uma arquitetura em camad
 OficinaMecanica
 │
 ├── OficinaMecanica.Api
-│   └── Controllers
+│   ├── Controllers
+│   ├── Configurations
+│   └── Dockerfile
 │
 ├── OficinaMecanica.Application
 │   ├── Services
@@ -556,15 +617,22 @@ OficinaMecanica
 │   └── Entities
 │
 ├── OficinaMecanica.Infrastructure
-│   ├── Data
+│   ├── Data (DbContext e Migrations)
 │   ├── Repositories
-│   └── Services
+│   └── Services (PDF, e-mail)
 │
-└── OficinaMecanica.web
-    ├── Pages
-    ├── Components
-    ├── Services
-    └── API
+├── OficinaMecanica.Tests          → testes de API e de regras (xUnit)
+│
+├── OficinaMecanica.web            → frontend React
+│   ├── pages
+│   ├── components
+│   └── services
+│
+├── scripts
+│   └── dados-exemplo.sql          → dados fictícios para demonstração
+│
+├── render.yaml                    → infraestrutura do deploy (Render)
+└── DEPLOY.md                      → passo a passo do deploy
 ```
 
 A separação por camadas busca manter as responsabilidades do sistema organizadas entre domínio, regras de negócio, infraestrutura e exposição da API.
@@ -576,6 +644,8 @@ A separação por camadas busca manter as responsabilidades do sistema organizad
 A estrutura atual do domínio possui entidades relacionadas à operação da oficina.
 
 ```text
+Usuário (Admin / Mecânico)
+│
 Oficina
 │
 ├── Cliente
@@ -585,13 +655,17 @@ Oficina
 ├── Mecânico
 │
 ├── Peças
+│   │
+│   └── Movimentações de estoque
 │
-└── Ordem de Serviço
-       │
-       ├── Itens
-       │   └── Peças
-       │
-       └── Histórico
+├── Ordem de Serviço
+│      │
+│      ├── Itens
+│      │   └── Peças
+│      │
+│      └── Histórico
+│
+└── Log de auditoria
 ```
 
 A Ordem de Serviço centraliza o relacionamento entre cliente, veículo, mecânico, serviços, peças, valores e histórico.
@@ -615,7 +689,7 @@ API
    ↓
 Validação da regra de negócio
    ↓
-409 Conflict
+409 Conflict / 400 Bad Request
    ↓
 Mensagem apresentada na interface
 ```
@@ -638,15 +712,23 @@ Esse comportamento evita que uma exceção de regra de negócio interrompa o pro
 * Swagger
 * JWT
 * Resend
+* xUnit
 
 ## Front-end
 
 * React
 * TypeScript
 * Vite
+* React Router
 * Tailwind CSS
-* Axios
 * Lucide Icons
+* Vitest + Testing Library
+
+## Infraestrutura
+
+* Docker
+* Render (API, site e banco)
+* Domínio próprio com HTTPS
 
 ---
 
@@ -654,48 +736,88 @@ Esse comportamento evita que uma exceção de regra de negócio interrompa o pro
 
 O sistema possui autenticação para proteger as operações da API.
 
-As APIs que exigem usuário autenticado utilizam autorização baseada em token.
+* As APIs que exigem usuário autenticado utilizam autorização baseada em token (JWT)
+* As permissões por perfil (Admin / Mecânico) são validadas no backend
+* Senhas armazenadas com hash
+* Bloqueio temporário após várias tentativas de login sem sucesso
+* CORS liberado apenas para os endereços do site
+* Ações importantes registradas no log de auditoria
 
-As credenciais e chaves de serviços externos não fazem parte do código-fonte e devem ser configuradas através de variáveis de ambiente no ambiente de execução.
-
-A estrutura foi preparada para permitir futuras evoluções relacionadas a:
-
-* Perfis de usuário
-* Permissões
-* Controle de acesso
-* Administração de usuários
-* Evolução da gestão de oficinas
+As credenciais e chaves de serviços externos **não fazem parte do código-fonte**: são configuradas por variáveis de ambiente (produção) ou User Secrets (desenvolvimento).
 
 ---
 
 # 🧪 Testes
 
-O projeto passou por testes funcionais dos principais fluxos da aplicação.
+O projeto possui testes automatizados no backend e no frontend.
 
-Entre os cenários testados estão:
+| Projeto  | Ferramenta                | Testes |
+|----------|---------------------------|--------|
+| Backend  | xUnit + WebApplicationFactory (banco em memória) | 73 |
+| Frontend | Vitest + Testing Library  | 21     |
 
-* Cadastro de usuário
-* Verificação de e-mail
-* Login
-* Persistência do e-mail após verificação
-* Cadastro e edição da oficina
-* Cadastro de clientes
-* Cadastro de veículos
-* Cadastro de mecânicos
-* Cadastro e manutenção de peças
-* Controle de estoque
-* Reserva de peças
-* Criação de Ordem de Serviço
-* Edição de Ordem de Serviço
-* Validação de estoque insuficiente
-* Cancelamento de OS
-* Recusa de OS
-* Reabertura de OS
-* Conclusão de OS
-* Geração de PDF
-* Indicadores do Dashboard
+Os testes cobrem, entre outros:
 
-A aplicação continua em processo de validação e refinamento antes da disponibilização da primeira versão em produção.
+* Cadastro de usuário e regra do primeiro Admin
+* Login com código em dois fatores
+* Controle de acesso por perfil nas Ordens de Serviço
+* Regras de status e estoque das Ordens de Serviço
+* Preço das peças vindo do cadastro
+* Filtros e permissões nas telas de OS
+* Janela de confirmação
+
+Para rodar:
+
+```bash
+# backend (na raiz da solução)
+dotnet test
+
+# frontend
+cd OficinaMecanica.web
+npm test
+```
+
+Além dos testes automatizados, os principais fluxos (cadastro, OS, estoque, PDF, dashboard) foram validados manualmente.
+
+---
+
+# ▶️ Como rodar localmente
+
+### Pré-requisitos
+
+* .NET SDK 10
+* Node.js 22
+* PostgreSQL
+
+### Back-end
+
+Configure a conexão com o banco e a chave do JWT por User Secrets (não coloque segredos no `appsettings.json`):
+
+```bash
+cd OficinaMecanica.Api
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Database=oficina;Username=postgres;Password=SUA_SENHA"
+dotnet user-secrets set "Jwt:Key" "UMA_CHAVE_LONGA_E_ALEATORIA"
+dotnet user-secrets set "Resend:ApiToken" "SUA_CHAVE_DO_RESEND"
+dotnet user-secrets set "Database:MigrarAoIniciar" "true"
+dotnet run --launch-profile https
+```
+
+Com `Database:MigrarAoIniciar` ativo, as tabelas são criadas ao iniciar a API.
+O Swagger fica disponível em `https://localhost:7201/swagger`.
+
+### Front-end
+
+```bash
+cd OficinaMecanica.web
+npm install
+npm run dev
+```
+
+Em desenvolvimento, o Vite repassa as chamadas `/api` para a API local (`https://localhost:7201`).
+
+### Dados de exemplo (opcional)
+
+Depois de cadastrar a oficina no sistema, rode o script `scripts/dados-exemplo.sql` no banco (por exemplo, no Query Tool do pgAdmin). Ele cria mecânicos, clientes, veículos e peças fictícios e pode ser executado mais de uma vez sem duplicar dados.
 
 ---
 
@@ -714,6 +836,7 @@ A aplicação continua em processo de validação e refinamento antes da disponi
 * [x] Controle de estoque
 * [x] Reserva de estoque
 * [x] Ajuste de estoque
+* [x] Histórico de movimentação de estoque
 * [x] Ordens de Serviço
 * [x] Fluxo de aprovação
 * [x] Controle de status da OS
@@ -723,6 +846,7 @@ A aplicação continua em processo de validação e refinamento antes da disponi
 * [x] Recusa de OS
 * [x] Validação de estoque
 * [x] Cálculo de valores
+* [x] Preço das peças fixado pelo cadastro
 * [x] Dashboard
 * [x] Filtros de período
 * [x] Indicadores financeiros
@@ -732,28 +856,29 @@ A aplicação continua em processo de validação e refinamento antes da disponi
 * [x] Autenticação
 * [x] Cadastro de usuário
 * [x] Verificação de e-mail
+* [x] Recuperação de senha
+* [x] Perfis de usuário (Admin e Mecânico)
+* [x] Usuário administrador
+* [x] Controle de acesso e permissões
+* [x] Log de auditoria
 * [x] Cadastro da oficina
 * [x] Edição dos dados da oficina
 * [x] Tratamento de erros de regras de negócio
 * [x] Navegação entre listagens e detalhes
+* [x] Testes automatizados (backend e frontend)
+* [x] Deploy da aplicação (Render + domínio próprio)
 
 ## 🚧 Em refinamento
 
 * [ ] Refinamento visual das telas
-* [ ] Padronização da navegação
 * [ ] Refinamento dos históricos
 * [ ] Evolução da experiência do usuário
 * [ ] Revisão geral das regras de negócio
-* [ ] Documentação técnica
-* [ ] Revisão final de segurança
-* [ ] Testes de regressão
-* [ ] Preparação do ambiente de produção
+* [ ] Tela para ativar a autenticação em dois fatores
+* [ ] Ampliação dos testes de regressão
 
 ## 🔮 Próximas evoluções
 
-* [ ] Perfis de usuário
-* [ ] Usuário administrador
-* [ ] Controle de acesso e permissões
 * [ ] Aprovação de OS pelo cliente
 * [ ] Automação de mensagens de retorno e revisão
 * [ ] Controle financeiro avançado
@@ -761,15 +886,28 @@ A aplicação continua em processo de validação e refinamento antes da disponi
 * [ ] Relatórios
 * [ ] Integrações fiscais
 * [ ] Evolução da gestão de estoque
-* [ ] Deploy da aplicação
 
 ---
 
-# 🚀 Estratégia de Deploy
+# 🚀 Deploy
 
-O projeto está sendo preparado para utilizar o mesmo código-fonte em diferentes ambientes.
+A aplicação está publicada no **Render**, com toda a infraestrutura descrita no arquivo `render.yaml`:
 
-A arquitetura planejada permite separar as configurações de cada implantação através de variáveis de ambiente.
+| Recurso | Serviço                                      |
+|---------|----------------------------------------------|
+| Banco   | PostgreSQL gerenciado                        |
+| API     | .NET 10 em container Docker                  |
+| Site    | Frontend React estático, em domínio próprio com HTTPS |
+
+* Cada push na branch `main` publica a API e o site novamente
+* As migrations são aplicadas automaticamente quando a API inicia
+* Segredos (conexão, chave do JWT, chave do Resend) ficam apenas nas variáveis de ambiente do Render
+
+O passo a passo completo está em [DEPLOY.md](DEPLOY.md).
+
+## Estratégia para múltiplos ambientes
+
+O mesmo código-fonte pode ser implantado em diferentes ambientes, separando as configurações por variáveis de ambiente.
 
 ```text
                     Mesmo código
@@ -781,7 +919,7 @@ A arquitetura planejada permite separar as configurações de cada implantação
        Banco A         Banco B         Banco C
 ```
 
-Cada implantação poderá possuir suas próprias configurações, incluindo:
+Cada implantação possui suas próprias configurações, incluindo:
 
 * Banco de dados
 * Chaves de autenticação
@@ -794,32 +932,26 @@ A estratégia permite manter o código centralizado enquanto os ambientes perman
 
 # 📚 Documentação
 
-A documentação técnica do projeto está sendo estruturada e deverá contemplar:
+* [DEPLOY.md](DEPLOY.md) — como publicar a aplicação no Render
+* [scripts/dados-exemplo.sql](scripts/dados-exemplo.sql) — dados fictícios para demonstração
+* Guia do usuário — tutorial de uso do sistema
+* Swagger — documentação interativa da API (em desenvolvimento, em `/swagger`)
 
-* Requisitos funcionais
-* Regras de negócio
-* Arquitetura
-* Modelo de domínio
-* Banco de dados
-* API
-* Fluxos do sistema
+Próximos documentos planejados:
+
+* Requisitos funcionais e regras de negócio
+* Modelo de domínio e banco de dados
 * Documentação das telas
-* Autenticação e autorização
-* Testes
-* Deploy
-* Roadmap
 
 ---
 
 # 📌 Status do projeto
 
-🚧 **Em desenvolvimento**
+✅ **MVP publicado**
 
-O **Oficina Prime** possui atualmente um MVP funcional com módulos de clientes, veículos, mecânicos, peças, estoque e Ordens de Serviço, além de autenticação, cadastro da oficina, dashboard, indicadores, histórico operacional, geração de documentos e integração com WhatsApp.
+O **Oficina Prime** está online em [app.oficinaprime.store](https://app.oficinaprime.store), com módulos de clientes, veículos, mecânicos, peças, estoque e Ordens de Serviço, além de autenticação, perfis de acesso, cadastro da oficina, dashboard, indicadores, auditoria, histórico operacional, geração de documentos e integração com WhatsApp.
 
-A aplicação encontra-se em fase de **refinamento, testes de regressão e preparação para o primeiro deploy**.
-
-O próximo objetivo é disponibilizar uma versão online para demonstração e validação em ambiente real.
+A aplicação segue em **evolução**, com refinamentos de experiência do usuário e novas funcionalidades.
 
 ---
 
@@ -842,10 +974,10 @@ Desenvolvedora Full Stack
 
 # 📸 Demonstração
 
-Screenshots das principais telas do sistema serão adicionados conforme a documentação visual do projeto for construída.
+As telas principais aparecem no início deste README. Para ver o sistema funcionando, acesse [app.oficinaprime.store](https://app.oficinaprime.store).
 
 ---
 
 # 📄 Licença
 
-Este projeto está em desenvolvimento e possui finalidade de **estudo, portfólio e demonstração técnica**.
+Este projeto possui finalidade de **estudo, portfólio e demonstração técnica**.
