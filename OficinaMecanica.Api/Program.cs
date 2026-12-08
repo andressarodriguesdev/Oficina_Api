@@ -32,6 +32,9 @@ if (string.IsNullOrWhiteSpace(connectionString))
         "Defina a variável de ambiente ConnectionStrings__DefaultConnection " +
         "(ou o appsettings.Development.json local).");
 
+// O Render entrega a conexão como URL (postgresql://...); o Npgsql precisa de "Host=...;..."
+connectionString = ConexaoBanco.Normalizar(connectionString);
+
 var jwtConfigurado = builder.Configuration.GetSection("Jwt").Get<JwtSettings>();
 
 if (jwtConfigurado == null ||
@@ -73,7 +76,7 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     options.ForwardedHeaders =
         ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
 
-    options.KnownNetworks.Clear();
+    options.KnownIPNetworks.Clear();
     options.KnownProxies.Clear();
 });
 
@@ -425,6 +428,17 @@ app.MapGet("/health", async (OficinaDbContext db, CancellationToken ct) =>
         return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
     }
 }).AllowAnonymous();
+
+// Hospedagem sem etapa de "antes do deploy" (ex.: Render gratuito): aplica as
+// migrations pendentes ao iniciar. Ligado só com Database__MigrarAoIniciar=true.
+if (app.Configuration.GetValue<bool>("Database:MigrarAoIniciar"))
+{
+    using var escopo = app.Services.CreateScope();
+    var db = escopo.ServiceProvider.GetRequiredService<OficinaDbContext>();
+
+    app.Logger.LogInformation("Aplicando migrations pendentes do banco...");
+    db.Database.Migrate();
+}
 
 app.Run();
 

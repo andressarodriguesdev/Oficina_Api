@@ -1,0 +1,60 @@
+# Blueprint do Render: banco Postgres + API (Docker) + site (estático).
+# No Render: New > Blueprint > escolha este repositório. Passo a passo em DEPLOY.md.
+
+databases:
+  - name: oficina-db
+    plan: free
+    region: virginia
+    databaseName: oficina
+    user: oficina
+
+services:
+  # ---------------- API ----------------
+  - type: web
+    name: oficina-api
+    runtime: docker
+    plan: free
+    region: virginia
+    dockerContext: .
+    dockerfilePath: ./OficinaMecanica.Api/Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: PORT
+        value: "8080"
+      - key: ConnectionStrings__DefaultConnection
+        fromDatabase:
+          name: oficina-db
+          property: connectionString
+      # Chave nova e aleatória, gerada pelo Render (não é a mesma do seu PC)
+      - key: Jwt__Key
+        generateValue: true
+      - key: Database__MigrarAoIniciar
+        value: "true"
+      # Preencher no painel do Render (pedidos na criação do Blueprint)
+      - key: Cors__AllowedOrigins__0
+        sync: false
+      - key: Resend__ApiToken
+        sync: false
+
+  # ---------------- Front ----------------
+  - type: web
+    name: oficina-web
+    runtime: static
+    rootDir: OficinaMecanica.web
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # URL da API + /api, ex.: https://oficina-api.onrender.com/api
+      - key: VITE_API_URL
+        sync: false
+    routes:
+      # Rotas do React (/painel, /ordens-servico...) abrem o index.html
+      - type: rewrite
+        source: /*
+        destination: /index.html

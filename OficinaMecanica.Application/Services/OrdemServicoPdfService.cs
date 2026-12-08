@@ -43,7 +43,8 @@ public class OrdemServicoPdfService
 
                 page.DefaultTextStyle(style =>
                     style
-                        .FontFamily("Arial")
+                        // No Linux (Docker) não há Arial: usa a Liberation Sans, de mesmas medidas
+                        .FontFamily("Arial", "Liberation Sans")
                         .FontSize(9.5f)
                         .FontColor(text)
                 );
