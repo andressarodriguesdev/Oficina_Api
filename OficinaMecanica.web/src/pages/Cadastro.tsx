@@ -18,7 +18,7 @@ import { cadastrarUsuario } from "../services/usuarioService";
 import { useTheme } from "../context/ThemeContext";
 import { limparSessao } from "../utils/session";
 
-const WORKSHOP_IMAGE = "/src/public/oficina-login.jpg";
+const WORKSHOP_IMAGE = "/oficina-login.jpg";
 
 export function Cadastro() {
   const navigate = useNavigate();

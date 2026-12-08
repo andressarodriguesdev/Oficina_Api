@@ -25,7 +25,7 @@ import { useToast } from "../components/ui/Toast";
 import { Button } from "../components/ui/Button";
 import { useTheme } from "../context/ThemeContext";
 
-const WORKSHOP_IMAGE = "/src/public/oficina-login.jpg";
+const WORKSHOP_IMAGE = "/oficina-login.jpg";
 
 const STATS = [
   { value: "500+", label: "OS/mês" },

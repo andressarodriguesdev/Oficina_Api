@@ -36,6 +36,9 @@ services:
       # Preencher no painel do Render (pedidos na criação do Blueprint)
       - key: Cors__AllowedOrigins__0
         sync: false
+      # Domínio próprio do site (ex.: https://app.oficinaprime.store)
+      - key: Cors__AllowedOrigins__1
+        sync: false
       - key: Resend__ApiToken
         sync: false
 
