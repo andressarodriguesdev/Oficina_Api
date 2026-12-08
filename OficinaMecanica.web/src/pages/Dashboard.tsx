@@ -1,4 +1,9 @@
 import { ehMecanico } from "../utils/session";
+import {
+  dentroDoPeriodo,
+  periodoLabel,
+  type Periodo,
+} from "../utils/periodo";
 
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -49,7 +54,7 @@ export function Dashboard() {
     useState(true);
 
   const [periodo, setPeriodo] =
-    useState("todos");
+    useState<Periodo>("todos");
 
   useEffect(() => {
     let active = true;
@@ -95,55 +100,9 @@ export function Dashboard() {
     );
   }
 
-  const ordensFiltradas = ordens.filter((os) => {
-    if (periodo === "todos") {
-      return true;
-    }
-
-    const dataOS = new Date(os.dataCriacao);
-    const hoje = new Date();
-
-    const hojeSemHora = new Date(
-      hoje.getFullYear(),
-      hoje.getMonth(),
-      hoje.getDate(),
-    );
-
-    const dataSemHora = new Date(
-      dataOS.getFullYear(),
-      dataOS.getMonth(),
-      dataOS.getDate(),
-    );
-
-    if (periodo === "hoje") {
-      return (
-        dataSemHora.getTime() ===
-        hojeSemHora.getTime()
-      );
-    }
-
-    if (periodo === "7dias") {
-      const limite = new Date(hojeSemHora);
-
-      limite.setDate(
-        limite.getDate() - 7,
-      );
-
-      return dataSemHora >= limite;
-    }
-
-    if (periodo === "30dias") {
-      const limite = new Date(hojeSemHora);
-
-      limite.setDate(
-        limite.getDate() - 30,
-      );
-
-      return dataSemHora >= limite;
-    }
-
-    return true;
-  });
+  const ordensFiltradas = ordens.filter((os) =>
+    dentroDoPeriodo(os.dataCriacao, periodo),
+  );
 
   const abertas =
     ordensFiltradas.filter(
@@ -176,14 +135,18 @@ export function Dashboard() {
     )
     .slice(0, 6);
 
-  const periodoLabel =
-    periodo === "hoje"
-      ? "Hoje"
-      : periodo === "7dias"
-        ? "Últimos 7 dias"
-        : periodo === "30dias"
-          ? "Últimos 30 dias"
-          : "Todo o período";
+  const rotuloPeriodo = periodoLabel(periodo);
+
+  // Lista de OS com os mesmos filtros dos números exibidos (status e período)
+  const linkOrdens = (status?: number) => {
+    const filtros = new URLSearchParams();
+
+    if (status !== undefined) filtros.set("status", String(status));
+    if (periodo !== "todos") filtros.set("periodo", periodo);
+
+    const query = filtros.toString();
+    return query ? `/ordens-servico?${query}` : "/ordens-servico";
+  };
 
   return (
     <div className="space-y-8">
@@ -297,7 +260,7 @@ export function Dashboard() {
               >
                 <Activity className="h-3.5 w-3.5 text-[var(--accent-text)]" />
 
-                {periodoLabel}
+                {rotuloPeriodo}
               </div>
             </div>
           </div>
@@ -369,7 +332,7 @@ export function Dashboard() {
                       text-[var(--app-text-faint)]
                     "
                   >
-                    OS concluídas · {periodoLabel}
+                    OS concluídas · {rotuloPeriodo}
                   </p>
                 </div>
 
@@ -447,7 +410,7 @@ export function Dashboard() {
           {/* resumo operacional */}
           <div className="grid grid-cols-2">
             <Link
-              to="/ordens-servico"
+              to={linkOrdens(0)}
               className="
                 group
                 border-b
@@ -515,7 +478,7 @@ export function Dashboard() {
             </Link>
 
             <Link
-              to="/ordens-servico"
+              to={linkOrdens(1)}
               className="
                 group
                 border-b
@@ -764,7 +727,7 @@ export function Dashboard() {
           </Link>
 
           <Link
-            to="/ordens-servico"
+            to={linkOrdens()}
             className="group"
           >
             <Card
@@ -909,7 +872,7 @@ export function Dashboard() {
                 <Select
                   value={periodo}
                   onChange={(e) =>
-                    setPeriodo(e.target.value)
+                    setPeriodo(e.target.value as Periodo)
                   }
                 >
                   <option value="todos">
@@ -931,7 +894,7 @@ export function Dashboard() {
               </div>
 
               <Link
-                to="/ordens-servico"
+                to={linkOrdens()}
                 className="
                   inline-flex
                   items-center

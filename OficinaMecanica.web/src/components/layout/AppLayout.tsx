@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 
+import { temSessao } from '../../utils/session';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 
@@ -42,14 +43,14 @@ const titles: Record<string, { title: string; subtitle: string }> = {
 },
 
 
+  '/configuracoes/oficina': {
+    title: 'Dados da oficina',
+    subtitle: 'Informações cadastrais da oficina',
+  },
+
   '/financeiro': {
     title: 'Faturamento',
     subtitle: 'Acompanhe seu faturamento',
-  },
-
-  '/configuracoes': {
-    title: 'Configurações',
-    subtitle: 'Preferências do sistema',
   },
 
 };
@@ -72,6 +73,11 @@ export function AppLayout() {
   const { title, subtitle } =
     titles[matchKey] ?? titles['/'];
 
+  // Sem login, nenhuma tela interna chega a aparecer
+  if (!temSessao()) {
+    return <Navigate to="/login" replace />;
+  }
+
   return (
 
     <div className="flex h-screen overflow-hidden bg-[var(--app-bg)]">
@@ -87,6 +93,8 @@ export function AppLayout() {
           title={title}
           subtitle={subtitle}
           onMenuClick={() => setSidebarOpen(true)}
+          // Em qualquer tela que não seja o próprio Dashboard
+          mostrarVoltarPainel={location.pathname !== '/painel'}
         />
 
         <main className="flex-1 overflow-y-auto px-5 py-6 lg:px-8">

@@ -41,6 +41,11 @@ export function encerrarSessao(): void {
   }
 }
 
+/** Há um token salvo (a validade real é conferida pela API a cada requisição). */
+export function temSessao(): boolean {
+  return Boolean(localStorage.getItem(TOKEN_KEY));
+}
+
 export function ehMecanico(): boolean {
   return localStorage.getItem(PERFIL_KEY) === 'Mecanico';
 }

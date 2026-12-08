@@ -1,4 +1,6 @@
-import { Menu, Search, Bell, Sun, Moon } from "lucide-react";
+import { type FormEvent, useState } from "react";
+import { Menu, Search, Sun, Moon, ArrowLeft } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
 
 import { useTheme } from "../../context/ThemeContext";
 
@@ -7,6 +9,8 @@ interface TopbarProps {
   subtitle?: string;
   onMenuClick: () => void;
   actions?: React.ReactNode;
+  /** Mostra o atalho de volta ao Dashboard (todas as telas, menos o próprio). */
+  mostrarVoltarPainel?: boolean;
 }
 
 export function Topbar({
@@ -14,8 +18,22 @@ export function Topbar({
   subtitle,
   onMenuClick,
   actions,
+  mostrarVoltarPainel = false,
 }: TopbarProps) {
   const { theme, toggleTheme } = useTheme();
+  const navigate = useNavigate();
+  const [busca, setBusca] = useState("");
+
+  // Busca rápida: abre a lista de OS filtrada (cliente, placa, veículo, descrição ou nº da OS)
+  const buscar = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+    const termo = busca.trim();
+    if (!termo) return;
+
+    navigate(`/ordens-servico?busca=${encodeURIComponent(termo)}`);
+    setBusca("");
+  };
 
   return (
     <header
@@ -73,6 +91,38 @@ export function Topbar({
               strokeWidth={1.7}
             />
           </button>
+
+          {/* VOLTAR AO DASHBOARD */}
+
+          {mostrarVoltarPainel && (
+            <Link
+              to="/painel"
+              title="Voltar para o Dashboard"
+              aria-label="Voltar para o Dashboard"
+              className="
+                flex
+                h-9
+                shrink-0
+                items-center
+                gap-2
+                border
+                border-[var(--app-border)]
+                px-2.5
+                text-[12px]
+                font-semibold
+                text-[var(--app-text-muted)]
+                transition-colors
+                hover:border-[var(--app-border-strong)]
+                hover:text-[var(--app-text)]
+              "
+            >
+              <ArrowLeft
+                className="h-[16px] w-[16px]"
+                strokeWidth={1.8}
+              />
+              <span className="hidden sm:inline">Dashboard</span>
+            </Link>
+          )}
 
           {/* CABEÇALHO EDITORIAL */}
 
@@ -135,7 +185,11 @@ export function Topbar({
               BUSCA
           ================================================== */}
 
-          <div className="group relative hidden md:block">
+          <form
+            role="search"
+            onSubmit={buscar}
+            className="group relative hidden md:block"
+          >
 
             <Search
               className="
@@ -154,8 +208,12 @@ export function Topbar({
             />
 
             <input
-              type="text"
-              placeholder="Buscar"
+              type="search"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              placeholder="Buscar OS, cliente ou placa"
+              aria-label="Buscar ordens de serviço por cliente, placa, veículo ou número"
+              title="Digite e aperte Enter"
               className="
                 h-9
                 w-44
@@ -176,7 +234,7 @@ export function Topbar({
               "
             />
 
-          </div>
+          </form>
 
           {/* =================================================
               TEMA
@@ -217,45 +275,6 @@ export function Topbar({
             )}
           </button>
 
-          {/* =================================================
-              NOTIFICAÇÕES
-          ================================================== */}
-
-          <button
-            type="button"
-            aria-label="Notificações"
-            className="
-              relative
-              flex
-              h-9
-              w-9
-              items-center
-              justify-center
-              text-[var(--app-text-muted)]
-              transition-colors
-              hover:text-[var(--app-text)]
-            "
-          >
-            <Bell
-              className="h-[17px] w-[17px]"
-              strokeWidth={1.7}
-            />
-
-            {/* INDICADOR */}
-
-            <span
-              className="
-                absolute
-                right-[8px]
-                top-[7px]
-                h-[5px]
-                w-[5px]
-                rounded-full
-                bg-[var(--accent)]
-              "
-            />
-
-          </button>
 
         </div>
       </div>

@@ -24,10 +24,6 @@ import { OrdemDetalhes } from "./pages/OrdemDetalhes";
 
 import { OrdemEditar } from "./pages/OrdemEditar";
 
-import { Historico } from "./pages/Historico";
-
-import { Configuracoes } from "./pages/Configuracoes";
-
 import { Financeiro } from "./pages/Financeiro";
 
 import { Mecanicos } from "./pages/MecanicosPage";
@@ -48,6 +44,17 @@ import { EsqueciSenha } from "./pages/EsqueciSenha";
 
 import { Pecas } from "./pages/Pecas";
 
+import { temSessao } from "./utils/session";
+
+/**
+ * Endereço raiz e endereços desconhecidos: quem já está logado vai para o
+ * Dashboard; quem não está, para o login. É um componente (e não um
+ * <Navigate> fixo) para conferir a sessão a cada navegação.
+ */
+function RotaInicial() {
+  return <Navigate to={temSessao() ? "/painel" : "/login"} replace />;
+}
+
 function App() {
   return (
     <ThemeProvider>
@@ -56,7 +63,7 @@ function App() {
           <Routes>
             <Route
               path="/"
-              element={<Navigate to="/login" replace />}
+              element={<RotaInicial />}
             />
 
             <Route
@@ -131,13 +138,10 @@ function App() {
               />
 
               <Route
-                path="/historico"
-                element={<Historico />}
-              />
-
-              <Route
                 path="/configuracoes"
-                element={<RotaAdmin><Configuracoes /></RotaAdmin>}
+                // A antiga tela de Configurações não gravava nada: o endereço
+                // segue valendo e leva aos dados reais da oficina
+                element={<Navigate to="/configuracoes/oficina" replace />}
               />
 
               <Route
@@ -162,7 +166,7 @@ function App() {
 
               <Route
                 path="*"
-                element={<Navigate to="/" replace />}
+                element={<RotaInicial />}
               />
             </Route>
           </Routes>
