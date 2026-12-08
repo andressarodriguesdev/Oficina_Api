@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Linq;
 using OficinaMecanica.Domain.Enums;
+using OficinaMecanica.Domain.Exceptions;
 
 namespace OficinaMecanica.Domain.Entities;
 
@@ -92,6 +93,11 @@ public class OrdemServico
 
     public void AdicionarItem(OrdemServicoItem item)
     {
+        // Mesma regra de editar/remover. Numa OS concluída o item não seria baixado
+        // do estoque, mas seria "devolvido" ao reabrir, inflando o estoque.
+        if (Status != StatusOrdemServico.Aberta)
+            throw new RegraDominioException("Somente ordens abertas podem receber novos itens.");
+
         Itens.Add(item);
     }
 
@@ -112,10 +118,10 @@ public class OrdemServico
       Guid? pecaId = null)
     {
         if (Status != StatusOrdemServico.Aberta)
-            throw new Exception("Somente ordens abertas podem ter itens editados.");
+            throw new RegraDominioException("Somente ordens abertas podem ter itens editados.");
 
         var item = Itens.FirstOrDefault(i => i.Id == itemId)
-            ?? throw new Exception("Item não encontrado.");
+            ?? throw new RegraDominioException("Item não encontrado.");
 
         item.Atualizar(
             descricao,
@@ -128,10 +134,10 @@ public class OrdemServico
     public void RemoverItem(Guid itemId)
     {
         if (Status != StatusOrdemServico.Aberta)
-            throw new Exception("Somente ordens abertas podem ter itens removidos.");
+            throw new RegraDominioException("Somente ordens abertas podem ter itens removidos.");
 
         var item = Itens.FirstOrDefault(i => i.Id == itemId)
-            ?? throw new Exception("Item não encontrado.");
+            ?? throw new RegraDominioException("Item não encontrado.");
 
         Itens.Remove(item);
     }
@@ -142,7 +148,7 @@ public class OrdemServico
     public void EnviarParaAprovacao()
     {
         if (Status != StatusOrdemServico.Aberta)
-            throw new Exception("Somente ordens abertas podem ser enviadas para aprovação.");
+            throw new RegraDominioException("Somente ordens abertas podem ser enviadas para aprovação.");
 
         Status = StatusOrdemServico.AguardandoAprovacao;
 
@@ -154,7 +160,7 @@ public class OrdemServico
     {
         if (Status != StatusOrdemServico.AguardandoAprovacao &&
             Status != StatusOrdemServico.Reaberta)
-            throw new Exception("Somente ordens aguardando aprovação ou reabertas podem ser aprovadas.");
+            throw new RegraDominioException("Somente ordens aguardando aprovação ou reabertas podem ser aprovadas.");
 
         Status = StatusOrdemServico.Aprovada;
     }
@@ -163,7 +169,7 @@ public class OrdemServico
     public void Recusar()
     {
         if (Status != StatusOrdemServico.AguardandoAprovacao)
-            throw new Exception("Somente ordens aguardando aprovação podem ser recusadas.");
+            throw new RegraDominioException("Somente ordens aguardando aprovação podem ser recusadas.");
 
         Status = StatusOrdemServico.Recusada;
     }
@@ -173,7 +179,7 @@ public class OrdemServico
     {
         if (Status != StatusOrdemServico.Aprovada &&
             Status != StatusOrdemServico.Reaberta)
-            throw new Exception("Somente ordens aprovadas ou reabertas podem ser concluídas.");
+            throw new RegraDominioException("Somente ordens aprovadas ou reabertas podem ser concluídas.");
 
         Status = StatusOrdemServico.Concluida;
 
@@ -184,13 +190,13 @@ public class OrdemServico
     public void Cancelar(string motivo)
     {
         if (Status == StatusOrdemServico.Concluida)
-            throw new Exception("Não é possível cancelar uma ordem de serviço concluída.");
+            throw new RegraDominioException("Não é possível cancelar uma ordem de serviço concluída.");
 
         if (Status == StatusOrdemServico.Cancelada)
-            throw new Exception("A ordem de serviço já está cancelada.");
+            throw new RegraDominioException("A ordem de serviço já está cancelada.");
 
         if (string.IsNullOrWhiteSpace(motivo))
-            throw new Exception("O motivo do cancelamento é obrigatório.");
+            throw new RegraDominioException("O motivo do cancelamento é obrigatório.");
 
         Status = StatusOrdemServico.Cancelada;
 
@@ -206,11 +212,11 @@ public class OrdemServico
         Status != StatusOrdemServico.Cancelada &&
         Status != StatusOrdemServico.Recusada)
         {
-            throw new Exception("A ordem de serviço não pode ser reaberta.");
+            throw new RegraDominioException("A ordem de serviço não pode ser reaberta.");
         }
 
         if (string.IsNullOrWhiteSpace(motivo))
-            throw new Exception("O motivo da reabertura é obrigatório.");
+            throw new RegraDominioException("O motivo da reabertura é obrigatório.");
 
         Status = StatusOrdemServico.Reaberta;
 

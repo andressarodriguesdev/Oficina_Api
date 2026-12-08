@@ -1032,8 +1032,7 @@ export function Dashboard() {
                         "
                       >
                         OS #
-                        {os.numero ??
-                          os.id.substring(0, 6)}
+                        {os.id.substring(0, 6)}
                       </p>
 
                       <ArrowUpRight

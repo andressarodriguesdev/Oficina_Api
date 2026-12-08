@@ -30,7 +30,8 @@ export async function getOrdemHistorico(ordemId: string): Promise<HistoricoOrdem
 }
 
 export interface OrdemItemInput {
-  pecaId?: string;
+  // null = item avulso, sem peça do estoque (a API recebe Guid?)
+  pecaId?: string | null;
   descricao: string;
   quantidade: number;
   valorUnitario: number;
