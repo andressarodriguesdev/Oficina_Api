@@ -9,7 +9,6 @@ import {
   Building2,
   Image,
   ArrowRight,
-  ArrowLeft,
   FileText,
   Mail,
   Hash,
@@ -222,26 +221,6 @@ export function EditarOficina() {
       "
     >
       <div className="mx-auto w-full max-w-2xl animate-scale-in">
-
-        {/* VOLTAR */}
-        <button
-          type="button"
-          onClick={() => navigate('/painel')}
-          className="
-            mb-6
-            inline-flex
-            items-center
-            gap-2
-            text-sm
-            font-medium
-            text-[var(--app-text-muted)]
-            transition
-            hover:text-[var(--app-text)]
-          "
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Voltar ao painel
-        </button>
 
         {/* LOGO */}
         <div className="mb-8 flex flex-col items-center text-center">

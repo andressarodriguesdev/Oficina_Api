@@ -11,7 +11,6 @@ import {
   UserCheck,
   UserCog,
   Eye,
-  ArrowLeft,
   Users,
   Activity,
   KeyRound,
@@ -262,18 +261,6 @@ export function Mecanicos() {
         />
 
         <div className="relative">
-          <div className="mb-5">
-            <Link to="/painel">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="px-0"
-              >
-                <ArrowLeft className="h-4 w-4" />
-                Voltar ao painel
-              </Button>
-            </Link>
-          </div>
 
           <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <div>
