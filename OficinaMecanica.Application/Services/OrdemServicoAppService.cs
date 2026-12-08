@@ -134,7 +134,7 @@ public OrdemServicoAppService(
             var item = new OrdemServicoItem(
                 descricao,
                 itemDto.Quantidade,
-                itemDto.ValorUnitario,
+                peca?.ValorVenda ?? itemDto.ValorUnitario,
                 itemDto.PecaId
             );
 
@@ -581,10 +581,11 @@ public OrdemServicoAppService(
             ? peca.Nome
             : dto.Descricao;
 
+        // Peça: o preço é sempre o de venda do cadastro, nunca o enviado pela tela
         var item = new OrdemServicoItem(
             descricao,
             dto.Quantidade,
-            dto.ValorUnitario,
+            peca?.ValorVenda ?? dto.ValorUnitario,
             dto.PecaId
         );
 
@@ -636,11 +637,24 @@ public OrdemServicoAppService(
             ? peca.Nome
             : dto.Descricao;
 
+        /*
+         * Peça: o preço não é editável. Se a peça do item continua a mesma,
+         * mantém o preço com que ela entrou na OS (mudar só a quantidade não
+         * reprecifica); se trocou de peça, usa o preço de venda atual.
+         */
+        var itemAtual = ordem.Itens.FirstOrDefault(i => i.Id == itemId);
+
+        var valorUnitario = peca == null
+            ? dto.ValorUnitario
+            : itemAtual != null && itemAtual.PecaId == peca.Id
+                ? itemAtual.ValorUnitario
+                : peca.ValorVenda;
+
         ordem.AtualizarItem(
             itemId,
             descricao,
             dto.Quantidade,
-            dto.ValorUnitario,
+            valorUnitario,
             dto.PecaId
         );
 

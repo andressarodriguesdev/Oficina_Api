@@ -375,10 +375,44 @@ public class AuthController : ControllerBase
             await _context.SaveChangesAsync();
 
             // Envia o código de verificação por e-mail
-            await _twoFactorService.EnviarCodigoPorEmailAsync(
-                usuario.Email,
-                codigo
-            );
+            try
+            {
+                await _twoFactorService.EnviarCodigoPorEmailAsync(
+                    usuario.Email,
+                    codigo
+                );
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Falha ao enviar o código de dois fatores para {Email}",
+                    usuario.Email);
+
+                if (_env.IsDevelopment())
+                {
+                    // Só em desenvolvimento: permite entrar sem o serviço de e-mail
+                    _logger.LogWarning(
+                        "[DESENVOLVIMENTO] Código de dois fatores de {Email}: {Codigo}",
+                        usuario.Email,
+                        codigo);
+                }
+                else
+                {
+                    // Sem o e-mail o código é inútil: desfaz o desafio
+                    usuario.TwoFactorCodeHash = null;
+                    usuario.TwoFactorCodeExpiresAt = null;
+                    usuario.TwoFactorToken = null;
+                    usuario.TwoFactorTokenExpiresAt = null;
+
+                    await _context.SaveChangesAsync();
+
+                    return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+                    {
+                        mensagem = "Não foi possível enviar o código de verificação agora. Tente novamente em instantes."
+                    });
+                }
+            }
 
             return Ok(new
             {

@@ -2,7 +2,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   BarChart3,
@@ -17,7 +16,7 @@ import {
 import { Card } from "../components/ui/Card";
 import { PageLoader } from "../components/ui/Spinner";
 import { Select } from "../components/ui/Select";
-import { Button } from "../components/ui/Button";
+
 import { StatusBadge } from "../components/ui/StatusBadge";
 
 import {
@@ -120,17 +119,6 @@ export function Financeiro() {
         />
 
         <div className="relative">
-          <div className="mb-4">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => navigate("/painel")}
-              className="px-0"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Voltar ao dashboard
-            </Button>
-          </div>
 
           <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div>

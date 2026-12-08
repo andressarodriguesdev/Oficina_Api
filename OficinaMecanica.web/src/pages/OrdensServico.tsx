@@ -1,6 +1,6 @@
 import { OrdemErro } from "../components/ui/OrdemErro";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Plus,
   ClipboardList,
@@ -44,6 +44,12 @@ import { listMecanico } from "../services/mecanico";
 import type { Cliente, Veiculo, Mecanico } from "../types";
 
 import { formatDate, formatCurrency } from "../utils/format";
+import {
+  dentroDoPeriodo,
+  ehPeriodo,
+  PERIODOS,
+  type Periodo,
+} from "../utils/periodo";
 
 import {
   ALL_STATUSES,
@@ -63,8 +69,40 @@ export function OrdensServico() {
 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<unknown>(null);
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
+  // Os filtros ficam na URL (?busca=...&status=0&periodo=hoje): o Dashboard e a
+  // busca do topo abrem a lista já filtrada, e os filtros sobrevivem ao voltar
+  // do navegador e ao recarregar a página.
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const atualizarFiltro = (chave: string, valor: string) => {
+    setSearchParams(
+      (atual) => {
+        const proximo = new URLSearchParams(atual);
+
+        if (valor) proximo.set(chave, valor);
+        else proximo.delete(chave);
+
+        return proximo;
+      },
+      { replace: true },
+    );
+  };
+
+  const search = searchParams.get("busca") ?? "";
+  const setSearch = (valor: string) => atualizarFiltro("busca", valor);
+
+  const statusDaUrl = searchParams.get("status") ?? "";
+  const statusFilter = ALL_STATUSES.some(
+    (s) => String(STATUS_TEXT_TO_NUMBER[s]) === statusDaUrl,
+  )
+    ? statusDaUrl
+    : "";
+  const setStatusFilter = (valor: string) => atualizarFiltro("status", valor);
+
+  const periodoDaUrl = searchParams.get("periodo");
+  const periodo: Periodo = ehPeriodo(periodoDaUrl) ? periodoDaUrl : "todos";
+  const setPeriodo = (valor: Periodo) =>
+    atualizarFiltro("periodo", valor === "todos" ? "" : valor);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -115,11 +153,19 @@ export function OrdensServico() {
         return false;
       }
 
+      if (!dentroDoPeriodo(o.dataCriacao, periodo)) {
+        return false;
+      }
+
       if (!q) {
         return true;
       }
 
+      // "#6A2C13" (como a OS aparece na tela) ou só "6a2c13"
+      const numeroOs = q.replace(/^#/, "");
+
       return (
+        (numeroOs !== "" && o.id.toLowerCase().includes(numeroOs)) ||
         o.descricao.toLowerCase().includes(q) ||
         (o.cliente?.nome ?? "").toLowerCase().includes(q) ||
         (o.veiculo ? `${o.veiculo.marca} ${o.veiculo.modelo}` : "")
@@ -128,7 +174,7 @@ export function OrdensServico() {
         (o.veiculo?.placa ?? "").toLowerCase().includes(q)
       );
     });
-  }, [ordens, search, statusFilter]);
+  }, [ordens, search, statusFilter, periodo]);
 
 const handleCreate = async (values: OrdemFormValues) => {
   setSubmitting(true);
@@ -227,7 +273,9 @@ const handleCreate = async (values: OrdemFormValues) => {
     }
   };
 
-  const hasFilters = Boolean(search.trim() || statusFilter);
+  const hasFilters = Boolean(
+    search.trim() || statusFilter || periodo !== "todos",
+  );
 
   return (
     <div className="space-y-7">
@@ -283,6 +331,21 @@ const handleCreate = async (values: OrdemFormValues) => {
                 {ALL_STATUSES.map((s) => (
                   <option key={s} value={STATUS_TEXT_TO_NUMBER[s]}>
                     {STATUS_LABEL[s]}
+                  </option>
+                ))}
+              </Select>
+            </div>
+
+            <div className="w-full sm:w-48">
+              <Select
+                value={periodo}
+                onChange={(e) => setPeriodo(e.target.value as Periodo)}
+                className="w-full"
+                aria-label="Período de abertura da OS"
+              >
+                {PERIODOS.map((p) => (
+                  <option key={p.valor} value={p.valor}>
+                    {p.label}
                   </option>
                 ))}
               </Select>

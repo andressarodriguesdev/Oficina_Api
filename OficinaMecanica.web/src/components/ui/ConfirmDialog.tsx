@@ -31,6 +31,7 @@ export function ConfirmDialog({
       footer={
         <>
           <Button
+            type="button"
             variant="ghost"
             onClick={onClose}
             disabled={loading}
@@ -39,6 +40,7 @@ export function ConfirmDialog({
           </Button>
 
           <Button
+            type="button"
             variant="danger"
             onClick={onConfirm}
             loading={loading}

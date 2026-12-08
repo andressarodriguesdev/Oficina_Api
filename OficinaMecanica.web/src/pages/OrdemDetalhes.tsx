@@ -18,6 +18,8 @@ import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { Select } from "../components/ui/Select";
 
 import { useToast } from "../components/ui/Toast";
+import { useConfirmacao } from "../components/ui/useConfirmacao";
+import { VALOR_SOMENTE_LEITURA_TABELA } from "../components/forms/estilosValor";
 
 import {
   ArrowLeft,
@@ -81,6 +83,7 @@ export function OrdemDetalhes() {
   const navigate = useNavigate();
 
   const toast = useToast();
+  const { confirmar, dialogoConfirmacao } = useConfirmacao();
 
   const [ordem, setOrdem] = useState<OrdemWithRelations | null>(null);
 
@@ -475,7 +478,13 @@ export function OrdemDetalhes() {
   const excluirItem = async (item: OrdemServicoItem) => {
     if (!ordem) return;
 
-    if (!window.confirm(`Remover o item "${item.descricao}"?`)) {
+    const confirmou = await confirmar({
+      titulo: "Remover item",
+      mensagem: `Remover o item "${item.descricao}" desta OS?`,
+      rotuloConfirmar: "Remover",
+    });
+
+    if (!confirmou) {
       return;
     }
 
@@ -1168,30 +1177,11 @@ export function OrdemDetalhes() {
                             type="number"
                             min={0}
                             step="0.01"
-                            className="
-                              w-28
-                              rounded-lg
-                              border
-                              border-[var(--input-border)]
-                              bg-[var(--input-bg)]
-                              px-2
-                              py-1.5
-                              text-right
-                              text-sm
-                              text-[var(--input-text)]
-                              outline-none
-                              transition
-                              focus:border-[var(--input-focus)]
-                              focus:ring-2
-                              focus:ring-[var(--input-focus)]/20
-                            "
+                            className={VALOR_SOMENTE_LEITURA_TABELA}
                             value={itemForm.valorUnitario}
-                            onChange={(e) =>
-                              setItemForm((f) => ({
-                                ...f,
-                                valorUnitario: Number(e.target.value),
-                              }))
-                            }
+                            readOnly
+                            tabIndex={-1}
+                            title="O valor vem do cadastro da peça"
                           />
                         </td>
 
@@ -1297,30 +1287,11 @@ export function OrdemDetalhes() {
                               type="number"
                               min={0}
                               step="0.01"
-                              className="
-                                w-28
-                                rounded-lg
-                                border
-                                border-[var(--input-border)]
-                                bg-[var(--input-bg)]
-                                px-2
-                                py-1.5
-                                text-right
-                                text-sm
-                                text-[var(--input-text)]
-                                outline-none
-                                transition
-                                focus:border-[var(--input-focus)]
-                                focus:ring-2
-                                focus:ring-[var(--input-focus)]/20
-                              "
+                              className={VALOR_SOMENTE_LEITURA_TABELA}
                               value={itemForm.valorUnitario}
-                              onChange={(e) =>
-                                setItemForm((f) => ({
-                                  ...f,
-                                  valorUnitario: Number(e.target.value),
-                                }))
-                              }
+                              readOnly
+                              tabIndex={-1}
+                              title="O valor vem do cadastro da peça"
                             />
                           </td>
 
@@ -1905,6 +1876,8 @@ export function OrdemDetalhes() {
         title="Excluir ordem de serviço"
         message="Tem certeza que deseja excluir esta ordem de serviço?"
       />
+
+      {dialogoConfirmacao}
     </div>
   );
 }

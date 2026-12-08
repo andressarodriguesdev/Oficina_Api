@@ -10,7 +10,6 @@ import {
   PackageCheck,
   AlertTriangle,
   Boxes,
-  ArrowLeft,
   Tag,
   Trash2,
   PlusCircle,
@@ -18,8 +17,6 @@ import {
   History,
   BarChart3,
 } from "lucide-react";
-
-import { Link } from "react-router-dom";
 
 import { Card } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
@@ -29,6 +26,7 @@ import { Modal } from "../components/ui/Modal";
 import { EmptyState } from "../components/ui/EmptyState";
 import { PageLoader } from "../components/ui/Spinner";
 import { useToast } from "../components/ui/Toast";
+import { useConfirmacao } from "../components/ui/useConfirmacao";
 
 import {
   PecaForm,
@@ -52,6 +50,7 @@ import { RelatorioEstoque } from "../components/forms/RelatorioEstoque";
 
 export function Pecas() {
   const { error, success } = useToast();
+  const { confirmar: pedirConfirmacao, dialogoConfirmacao } = useConfirmacao();
 
   const [pecas, setPecas] = useState<Peca[]>([]);
   const [loading, setLoading] = useState(true);
@@ -406,9 +405,11 @@ export function Pecas() {
       return;
     }
 
-    const confirmar = window.confirm(
-      `Deseja realmente zerar o estoque da peça "${peca.nome}"?`,
-    );
+    const confirmar = await pedirConfirmacao({
+      titulo: "Zerar estoque",
+      mensagem: `Deseja realmente zerar o estoque da peça "${peca.nome}"?`,
+      rotuloConfirmar: "Zerar estoque",
+    });
 
     if (!confirmar) {
       return;
@@ -457,9 +458,11 @@ export function Pecas() {
   // ============================================================
 
   const handleExcluir = async (peca: Peca) => {
-    const confirmar = window.confirm(
-      `Deseja realmente excluir a peça "${peca.nome}"?`,
-    );
+    const confirmar = await pedirConfirmacao({
+      titulo: "Excluir peça",
+      mensagem: `Deseja realmente excluir a peça "${peca.nome}"? Esta ação não pode ser desfeita.`,
+      rotuloConfirmar: "Excluir",
+    });
 
     if (!confirmar) {
       return;
@@ -544,18 +547,6 @@ export function Pecas() {
         />
 
         <div className="relative">
-          <div className="mb-5">
-            <Link to="/painel">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="px-0"
-              >
-                <ArrowLeft className="h-4 w-4" />
-                Voltar ao painel
-              </Button>
-            </Link>
-          </div>
 
           <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <div>
@@ -1494,6 +1485,8 @@ export function Pecas() {
           onClose={() => setHistoricoPeca(null)}
         />
       )}
+
+      {dialogoConfirmacao}
     </div>
   );
 }

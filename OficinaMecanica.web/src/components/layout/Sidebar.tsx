@@ -8,7 +8,6 @@ import {
   Car,
   ClipboardList,
   DollarSignIcon,
-  Settings,
   X,
   Building2,
   LogOut,
@@ -59,12 +58,6 @@ const oficinaItem = {
   to: "/configuracoes/oficina",
   label: "Dados da oficina",
   icon: Building2,
-};
-
-const settingsItem = {
-  to: "/configuracoes",
-  label: "Configurações",
-  icon: Settings,
 };
 
 export function Sidebar({
@@ -306,6 +299,8 @@ export function Sidebar({
               SISTEMA
           ==================================================== */}
 
+          {/* Só o Admin tem itens nesta seção */}
+          {!ehMecanico() && (
           <div className="mb-4 mt-10 px-2">
             <span
               className="
@@ -319,62 +314,8 @@ export function Sidebar({
               Sistema
             </span>
           </div>
+          )}
 
-          {!ehMecanico() && (
-<NavLink
-            to={settingsItem.to}
-            onClick={onClose}
-            className={({ isActive }) =>
-              [
-                "group relative flex items-center gap-3",
-                "border-b border-[var(--app-border-subtle)]",
-                "px-2 py-3",
-                "text-[13px] font-medium",
-                "transition-all duration-200",
-
-                isActive
-                  ? "text-[var(--app-text)]"
-                  : "text-[var(--app-text-muted)] hover:text-[var(--app-text)]",
-              ].join(" ")
-            }
-          >
-            {({ isActive }) => {
-              const Icon = settingsItem.icon;
-
-              return (
-                <>
-                  {/* INDICADOR */}
-
-                  <span
-                    className={[
-                      "absolute -left-5 top-0 h-full w-[2px]",
-                      "transition-transform duration-300",
-
-                      isActive
-                        ? "scale-y-100 bg-[var(--accent)]"
-                        : "scale-y-0 bg-[var(--accent)] group-hover:scale-y-50",
-                    ].join(" ")}
-                  />
-
-                  {/* ÍCONE */}
-
-                  <Icon
-                    className={[
-                      "h-[17px] w-[17px] transition-colors",
-
-                      isActive
-                        ? "text-[var(--accent-text)]"
-                        : "text-[var(--app-text-faint)] group-hover:text-[var(--app-text-secondary)]",
-                    ].join(" ")}
-                    strokeWidth={1.7}
-                  />
-
-                  <span>{settingsItem.label}</span>
-                </>
-              );
-            }}
-          </NavLink>
-)}
 
           {!ehMecanico() && (
 <NavLink

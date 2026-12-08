@@ -37,6 +37,14 @@ import {
 
 import { ApiError } from "../../services/api";
 import { useToast } from "../ui/Toast";
+import { useConfirmacao } from "../ui/useConfirmacao";
+
+// Valores calculados a partir da peça (não editáveis): mesmo visual do campo
+// "Total", para não parecerem um campo de digitação.
+import {
+  VALOR_SOMENTE_LEITURA_INPUT,
+  VALOR_SOMENTE_LEITURA_TABELA,
+} from "./estilosValor";
 
 export interface OrdemItemFormValue {
   id?: string;
@@ -78,6 +86,7 @@ export function OrdemServicoForm({
 }: OrdemServicoFormProps) {
   const modoEdicao = Boolean(initial?.id);
   const toast = useToast();
+  const { confirmar, dialogoConfirmacao } = useConfirmacao();
 
   const [pecas, setPecas] = useState<
     PecaDisponivelOrdemServico[]
@@ -431,11 +440,13 @@ export function OrdemServicoForm({
       return;
     }
 
-    if (
-      !window.confirm(
-        `Remover o item "${item.descricao}"?`,
-      )
-    ) {
+    const confirmou = await confirmar({
+      titulo: "Remover item",
+      mensagem: `Remover o item "${item.descricao}" desta OS?`,
+      rotuloConfirmar: "Remover",
+    });
+
+    if (!confirmou) {
       return;
     }
 
@@ -943,11 +954,12 @@ export function OrdemServicoForm({
                         type="number"
                         min={0}
                         step="0.01"
-                        className="w-28 rounded-lg border border-ink-700 bg-ink-900 px-2 py-1.5 text-right text-sm text-white focus:border-flame-500 focus:outline-none"
+                        className={VALOR_SOMENTE_LEITURA_TABELA}
                         value={
                           itemForm.valorUnitario
                         }
                         readOnly
+                        tabIndex={-1}
                       />
                     </td>
 
@@ -1089,11 +1101,12 @@ export function OrdemServicoForm({
                             type="number"
                             min={0}
                             step="0.01"
-                            className="w-28 rounded-lg border border-ink-700 bg-ink-900 px-2 py-1.5 text-right text-sm text-white focus:border-flame-500 focus:outline-none"
+                            className={VALOR_SOMENTE_LEITURA_TABELA}
                             value={
                               itemForm.valorUnitario
                             }
                             readOnly
+                            tabIndex={-1}
                           />
                         </td>
 
@@ -1337,6 +1350,8 @@ export function OrdemServicoForm({
                             : item.valorUnitario
                         }
                         readOnly
+                        tabIndex={-1}
+                        className={VALOR_SOMENTE_LEITURA_INPUT}
                       />
                     </div>
 
@@ -1428,6 +1443,8 @@ export function OrdemServicoForm({
             ? "Salvar alterações"
             : "Salvar OS"}
         </Button>
+
+      {dialogoConfirmacao}
       </div>
     </form>
   );
