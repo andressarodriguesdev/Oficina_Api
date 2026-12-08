@@ -1,6 +1,7 @@
 # 🚗 Oficina Prime
 
-<img width="1913" height="920" alt="Oficina Prime" src="https://github.com/user-attachments/assets/089d09a0-7ade-451f-aea4-dac0434af256" />
+<img width="1914" height="949" alt="image" src="https://github.com/user-attachments/assets/9e71ccc1-8d54-42e8-b9ad-181c9f733373" />
+<img width="1908" height="948" alt="image" src="https://github.com/user-attachments/assets/662cb72b-bf66-471a-823d-1f8ce707a570" />
 
 Sistema **Full Stack de gerenciamento para oficinas mecânicas**, desenvolvido para centralizar a operação da oficina em um único sistema.
 
