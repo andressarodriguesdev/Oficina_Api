@@ -10,7 +10,6 @@ import {
   PackageCheck,
   AlertTriangle,
   Boxes,
-  ArrowLeft,
   Tag,
   Trash2,
   PlusCircle,
@@ -18,8 +17,6 @@ import {
   History,
   BarChart3,
 } from "lucide-react";
-
-import { Link } from "react-router-dom";
 
 import { Card } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
@@ -550,18 +547,6 @@ export function Pecas() {
         />
 
         <div className="relative">
-          <div className="mb-5">
-            <Link to="/painel">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="px-0"
-              >
-                <ArrowLeft className="h-4 w-4" />
-                Voltar ao painel
-              </Button>
-            </Link>
-          </div>
 
           <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <div>
