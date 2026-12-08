@@ -1345,7 +1345,8 @@ export function OrdemServicoForm({
                         Total
                       </div>
 
-                      <div className="flex h-[42px] items-center justify-end rounded-xl border border-ink-700 bg-ink-900/50 px-3 text-sm font-semibold text-ink-200">
+                      {/* Valor calculado (não editável): segue as cores do tema, como os inputs ao lado */}
+                      <div className="flex h-[42px] items-center justify-end rounded-[10px] border border-[var(--app-border-subtle)] bg-[var(--app-surface-raised)] px-3 text-sm font-semibold tabular-nums text-[var(--app-text)]">
                         {formatCurrency(
                           item.valorTotal,
                         )}

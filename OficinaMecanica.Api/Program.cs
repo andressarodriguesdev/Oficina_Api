@@ -9,6 +9,7 @@ using OficinaMecanica.Api.Configurations;
 using OficinaMecanica.Api.Services;
 using OficinaMecanica.Application.Exceptions;
 using OficinaMecanica.Application.Services;
+using OficinaMecanica.Domain.Exceptions;
 using OficinaMecanica.Infrastructure.Data;
 using OficinaMecanica.Infrastructure.Repositories;
 using OficinaMecanica.Infrastructure.Services;
@@ -340,7 +341,7 @@ app.UseExceptionHandler(errorApp =>
             return;
         }
 
-        if (exception is RegraNegocioException)
+        if (exception is RegraNegocioException or RegraDominioException)
         {
             context.Response.StatusCode =
                 StatusCodes.Status400BadRequest;

@@ -71,10 +71,17 @@ public class AuthController : ControllerBase
 
         if (emailExiste)
         {
-            return BadRequest(
-                "Já existe um usuário cadastrado com este e-mail."
-            );
+            return BadRequest(new
+            {
+                mensagem = "Já existe um usuário cadastrado com este e-mail."
+            });
         }
+
+        // Só o primeiro usuário do sistema vira Admin (é quem cria a oficina).
+        // Os demais são mecânicos: o cadastro de mecânico é criado quando o
+        // e-mail for confirmado (CriarMecanicoDoCadastroAsync).
+        var jaExisteAdmin = await _context.Usuario
+            .AnyAsync(u => u.Perfil == PerfilAcesso.Admin);
 
         var usuario = new Usuario
         {
@@ -82,6 +89,9 @@ public class AuthController : ControllerBase
             Email = email,
             DataCadastro = DateTime.UtcNow,
             Ativo = true,
+
+            Perfil = jaExisteAdmin ? PerfilAcesso.Mecanico : PerfilAcesso.Admin,
+            MecanicoId = null,
 
             EmailVerificado = false,
 
@@ -229,6 +239,8 @@ public class AuthController : ControllerBase
         // E-mail confirmado
         usuario.EmailVerificado = true;
 
+        await CriarMecanicoDoCadastroAsync(usuario);
+
         usuario.EmailVerificationCodeHash = null;
         usuario.EmailVerificationCodeExpiresAt = null;
         usuario.EmailVerificationAttempts = 0;
@@ -241,6 +253,38 @@ public class AuthController : ControllerBase
         {
             mensagem = "E-mail verificado com sucesso."
         });
+    }
+
+    /// <summary>
+    /// Quem se cadastra sozinho é mecânico: ao confirmar o e-mail, ganha um cadastro
+    /// de mecânico na oficina e já pode trabalhar. Não grava: quem chama salva.
+    /// </summary>
+    private async Task CriarMecanicoDoCadastroAsync(Usuario usuario)
+    {
+        if (usuario.Perfil != PerfilAcesso.Mecanico || usuario.MecanicoId.HasValue)
+            return;
+
+        // O sistema tem uma única oficina; sem ela (Admin ainda não a criou),
+        // a conta fica sem vínculo até um Admin vinculá-la pela tela de mecânicos.
+        var oficinaId = await _context.Oficinas
+            .Select(o => (Guid?)o.Id)
+            .FirstOrDefaultAsync();
+
+        if (!oficinaId.HasValue)
+            return;
+
+        var mecanico = new Mecanico
+        {
+            Id = Guid.NewGuid(),
+            Nome = usuario.Nome,
+            Telefone = string.Empty,
+            Ativo = true,
+            OficinaId = oficinaId.Value
+        };
+
+        _context.Mecanicos.Add(mecanico);
+
+        usuario.MecanicoId = mecanico.Id;
     }
 
     private void RegistrarFalhaLogin(string chave)
@@ -510,6 +554,7 @@ public class AuthController : ControllerBase
         if (!usuario.EmailVerificado)
         {
             usuario.EmailVerificado = true;
+            await CriarMecanicoDoCadastroAsync(usuario);
             usuario.EmailVerificationCodeHash = null;
             usuario.EmailVerificationCodeExpiresAt = null;
             usuario.EmailVerificationAttempts = 0;

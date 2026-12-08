@@ -12,11 +12,14 @@ export interface FinanceiroOrdem {
   data: string;
 }
 
+// Espelha ProdutividadeMecanicoDto da API
 export interface ProdutividadeMecanico {
+  mecanicoId: string;
   nome: string;
   quantidadeOrdens: number;
   quantidadeConcluidas: number;
   totalMaoObra: number;
+  ticketMedio: number;
 }
 
 export interface FinanceiroResponse {

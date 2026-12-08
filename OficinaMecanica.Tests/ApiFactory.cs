@@ -53,7 +53,18 @@ public class ApiFactory : WebApplicationFactory<Program>
                 services.Remove(d);
 
             services.AddDbContext<OficinaDbContext>(o => o.UseInMemoryDatabase(_dbName));
+
+            // Nenhum teste envia e-mail de verdade: a API do Resend responde sempre com falha
+            services.AddHttpClient<Resend.ResendClient>()
+                .ConfigurePrimaryHttpMessageHandler(() => new EmailIndisponivelHandler());
         });
+    }
+
+    private sealed class EmailIndisponivelHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.ServiceUnavailable));
     }
 
     protected override IHost CreateHost(IHostBuilder builder)

@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
@@ -16,6 +16,7 @@ import { useToast } from "../components/ui/Toast";
 import { Button } from "../components/ui/Button";
 import { cadastrarUsuario } from "../services/usuarioService";
 import { useTheme } from "../context/ThemeContext";
+import { limparSessao } from "../utils/session";
 
 const WORKSHOP_IMAGE = "/src/public/oficina-login.jpg";
 
@@ -32,6 +33,12 @@ export function Cadastro() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  // Criar uma conta nova encerra a sessão anterior: o token antigo não pode
+  // continuar sendo enviado nas requisições deste navegador.
+  useEffect(() => {
+    limparSessao();
+  }, []);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -238,8 +245,8 @@ export function Cadastro() {
               </h2>
 
               <p className="mt-5 max-w-sm text-sm leading-6 text-[var(--app-text-muted)]">
-                Seus dados serão usados para criar seu acesso ao painel
-                administrativo.
+                Seus dados serão usados para criar seu acesso como
+                mecânico da oficina.
               </p>
             </div>
 
