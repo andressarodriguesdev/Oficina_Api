@@ -53,6 +53,14 @@ export class ApiError extends Error {
   }
 }
 
+/** Mensagem da API para o usuário; usa o texto padrão quando não há uma útil. */
+export function mensagemDoErro(err: unknown, padrao: string): string {
+  if (err instanceof ApiError && err.message && !/^Erro \d+$/.test(err.message)) {
+    return err.message;
+  }
+  return padrao;
+}
+
 async function request<T>(
   path: string,
   options: RequestInit = {},
@@ -93,6 +101,12 @@ async function request<T>(
 
       if (typeof body === 'string') {
         message = body;
+      } else if (body?.errors && typeof body.errors === 'object') {
+        // Erros de validação do ASP.NET: { errors: { Campo: ["mensagem"] } }
+        const mensagens = Object.values(body.errors as Record<string, string[]>)
+          .flat()
+          .filter(Boolean);
+        message = mensagens.length ? mensagens.join(' ') : message;
       } else {
         message =
           body.message ??

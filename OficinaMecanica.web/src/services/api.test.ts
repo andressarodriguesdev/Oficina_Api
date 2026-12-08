@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { api, ApiError, MSG_REDE, MSG_SERVIDOR } from './api';
+import { api, ApiError, mensagemDoErro, MSG_REDE, MSG_SERVIDOR } from './api';
 
 function jsonResponse(status: number, body: unknown) {
   return new Response(JSON.stringify(body), {
@@ -74,5 +74,42 @@ describe('api (tratamento de erros HTTP)', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
 
     await expect(api.get('/ordens-servico')).rejects.toMatchObject({ status: 0, message: MSG_REDE });
+  });
+});
+
+describe('api (erros de validação)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('400 de validação do ASP.NET mostra as mensagens dos campos', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse(400, {
+          title: 'One or more validation errors occurred.',
+          status: 400,
+          errors: {
+            Telefone: ['Informe um telefone válido (com DDD).'],
+            Email: ['Informe um e-mail válido.'],
+          },
+        }),
+      ),
+    );
+
+    await expect(api.post('/clientes', {})).rejects.toMatchObject({
+      status: 400,
+      message: 'Informe um telefone válido (com DDD). Informe um e-mail válido.',
+    });
+  });
+
+  it('mensagemDoErro usa o texto padrão quando a API não manda mensagem útil', () => {
+    expect(mensagemDoErro(new ApiError('Erro 404', 404), 'Padrão')).toBe('Padrão');
+    expect(mensagemDoErro(new Error('x'), 'Padrão')).toBe('Padrão');
+    expect(mensagemDoErro(new ApiError('Placa já cadastrada', 409), 'Padrão')).toBe('Placa já cadastrada');
   });
 });

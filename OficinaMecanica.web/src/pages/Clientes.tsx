@@ -37,6 +37,7 @@ import {
   inativarCliente,
   reativarCliente,
 } from "../services/clientes";
+import { mensagemDoErro } from "../services/api";
 
 import type { Cliente } from "../types";
 import { initials } from "../utils/format";
@@ -118,9 +119,12 @@ export function Clientes() {
       await load();
     } catch (err) {
       toast.error(
-        editing
-          ? "Erro ao atualizar cliente"
-          : "Erro ao cadastrar cliente",
+        mensagemDoErro(
+          err,
+          editing
+            ? "Erro ao atualizar cliente"
+            : "Erro ao cadastrar cliente",
+        ),
       );
 
       console.error(err);

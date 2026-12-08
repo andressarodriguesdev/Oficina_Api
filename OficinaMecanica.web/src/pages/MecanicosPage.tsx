@@ -40,7 +40,7 @@ import {
   criarAcessoMecanico,
 } from "../services/mecanico";
 
-import { ApiError } from "../services/api";
+import { ApiError, mensagemDoErro } from "../services/api";
 
 import type { Mecanico } from "../types";
 
@@ -177,9 +177,12 @@ export function Mecanicos() {
       await load();
     } catch (err) {
       toast.error(
-        editing
-          ? "Erro ao atualizar mecânico"
-          : "Erro ao cadastrar mecânico",
+        mensagemDoErro(
+          err,
+          editing
+            ? "Erro ao atualizar mecânico"
+            : "Erro ao cadastrar mecânico",
+        ),
       );
 
       console.error(err);

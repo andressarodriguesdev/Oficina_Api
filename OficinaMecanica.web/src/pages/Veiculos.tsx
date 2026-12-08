@@ -31,6 +31,7 @@ import {
 } from "../services/veiculos";
 
 import { listClientes } from "../services/clientes";
+import { mensagemDoErro } from "../services/api";
 
 import type { Cliente, Veiculo } from "../types";
 
@@ -131,9 +132,12 @@ export function Veiculos() {
       await load();
     } catch (error) {
       toast.error(
-        editing
-          ? "Erro ao atualizar veículo"
-          : "Erro ao cadastrar veículo",
+        mensagemDoErro(
+          error,
+          editing
+            ? "Erro ao atualizar veículo"
+            : "Erro ao cadastrar veículo",
+        ),
       );
 
       console.error(error);
